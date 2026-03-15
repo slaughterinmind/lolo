@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Nexus">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='grad' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' style='stop-color:%23667eea'/><stop offset='100%' style='stop-color:%23764ba2'/></linearGradient></defs><rect width='512' height='512' fill='url(%23grad)'/><text x='256' y='320' font-family='Arial,sans-serif' font-size='280' font-weight='bold' fill='white' text-anchor='middle'>N</text></svg>">
+    <title>Nexus Username Checker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 32px 24px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .logo h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .logo p {
+            font-size: 14px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        input {
+            width: 100%;
+            padding: 16px 48px 16px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 16px;
+            font-size: 17px;
+            font-weight: 500;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: white;
+            color: #333;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        input::placeholder {
+            color: #999;
+        }
+
+        .clear-btn {
+            position: absolute;
+            right: 12px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #ccc;
+            border: none;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .clear-btn.visible {
+            display: flex;
+        }
+
+        .clear-btn:active {
+            transform: scale(0.9);
+        }
+
+        .clear-btn::before {
+            content: '×';
+            color: white;
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        .check-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .check-btn:active {
+            transform: scale(0.98);
+        }
+
+        .check-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .check-btn.loading {
+            pointer-events: none;
+        }
+
+        .spinner {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto;
+        }
+
+        .check-btn.loading .spinner {
+            display: block;
+        }
+
+        .check-btn.loading .btn-text {
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .result {
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .result.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .result.available {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .result.taken {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+        }
+
+        .result.error {
+            background: #fef5e7;
+            color: #f39c12;
+            border: 2px solid #f39c12;
+        }
+
+        .claim-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: none;
+        }
+
+        .claim-btn.show {
+            display: block;
+            animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .claim-btn:active {
+            transform: scale(0.98);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .settings-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .settings-btn:active {
+            transform: scale(0.9);
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .settings-icon {
+            width: 20px;
+            height: 20px;
+            stroke: white;
+            fill: none;
+            stroke-width: 2;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            padding: 24px;
+            width: 100%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .close-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #f0f0f0;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .close-btn:active {
+            transform: scale(0.9);
+        }
+
+        .close-btn::before {
+            content: '×';
+            font-size: 24px;
+            color: #666;
+        }
+
+        .setting-group {
+            margin-bottom: 20px;
+        }
+
+        .setting-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .setting-group input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 15px;
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .save-btn:active {
+            transform: scale(0.98);
+        }
+
+        .history {
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .history h3 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 12px;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: #f9f9f9;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+
+        .history-item .username {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .history-item .status {
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .history-item .status.available {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .history-item .status.taken {
+            background: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <button class="settings-btn" onclick="openSettings()">
+        <svg class="settings-icon" viewBox="0 0 24 24">
+            <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/>
+            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+        </svg>
+    </button>
+
+    <div class="container">
+        <div class="logo">
+            <h1>Nexus Checker</h1>
+            <p>Find your perfect username</p>
+        </div>
+
+        <div class="input-group">
+            <div class="input-wrapper">
+                <input 
+                    type="text" 
+                    id="usernameInput" 
+                    placeholder="Enter username..."
+                    autocomplete="off"
+                    autocapitalize="off"
+                >
+                <button class="clear-btn" id="clearBtn" onclick="clearInput()"></button>
+            </div>
+        </div>
+
+        <button class="check-btn" id="checkBtn" onclick="checkUsername()">
+            <span class="btn-text">Check Availability</span>
+            <div class="spinner"></div>
+        </button>
+
+        <div class="result" id="result"></div>
+        <button class="claim-btn" id="claimBtn" onclick="claimUsername()">Claim Username</button>
+
+        <div class="history" id="historySection" style="display: none;">
+            <h3>Recent Checks</h3>
+            <div id="historyList"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Settings</h2>
+                <button class="close-btn" onclick="closeSettings()"></button>
+            </div>
+            <div class="setting-group">
+                <label>API Endpoint</label>
+                <input type="text" id="apiEndpoint" placeholder="https://try-nexus.base44.app/api/...">
+            </div>
+            <div class="setting-group">
+                <label>Claim URL</label>
+                <input type="text" id="claimUrl" placeholder="https://try-nexus.base44.app/Claiming">
+            </div>
+            <button class="save-btn" onclick="saveSettings()">Save Settings</button>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        let config = {
+            apiEndpoint: localStorage.getItem('apiEndpoint') || 'https://try-nexus.base44.app/api/check',
+            claimUrl: localStorage.getItem('claimUrl') || 'https://try-nexus.base44.app/Claiming'
+        };
+
+        let history = JSON.parse(localStorage.getItem('usernameHistory') || '[]');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('apiEndpoint').value = config.apiEndpoint;
+            document.getElementById('claimUrl').value = config.claimUrl;
+            renderHistory();
+            
+            const input = document.getElementById('usernameInput');
+            input.addEventListener('input', () => {
+                const clearBtn = document.getElementById('clearBtn');
+                if (input.value) {
+                    clearBtn.classList.add('visible');
+                } else {
+                    clearBtn.classList.remove('visible');
+                }
+            });
+
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    checkUsername();
+                }
+            });
+        });
+
+        function clearInput() {
+            const input = document.getElementById('usernameInput');
+            input.value = '';
+            input.focus();
+            document.getElementById('clearBtn').classList.remove('visible');
+            hideResult();
+        }
+
+        function hideResult() {
+            const result = document.getElementById('result');
+            const claimBtn = document.getElementById('claimBtn');
+            result.classList.remove('show');
+            claimBtn.classList.remove('show');
+        }
+
+        async function checkUsername() {
+            const input = document.getElementById('usernameInput');
+            const username = input.value.trim();
+            
+            if (!username) {
+                showResult('Please enter a username', 'error');
+                return;
+            }
+
+            // Basic validation
+            if (username.length < 2) {
+                showResult('Username must be at least 2 characters', 'error');
+                return;
+            }
+
+            if (!/^[a-zA-Z0-9_-]+$/.test(username)) {
+                showResult('Username can only contain letters, numbers, - and _', 'error');
+                return;
+            }
+
+            const checkBtn = document.getElementById('checkBtn');
+            checkBtn.classList.add('loading');
+            hideResult();
+
+            try {
+                // Try multiple endpoint patterns for the Nexus API
+                const baseUrl = 'https://try-nexus.base44.app';
+                const endpoints = [
+                    // Most likely patterns for username checking
+                    { url: `${baseUrl}/api/check-username`, method: 'POST', body: { username } },
+                    { url: `${baseUrl}/api/username/check`, method: 'POST', body: { username } },
+                    { url: `${baseUrl}/api/users/check`, method: 'POST', body: { username } },
+                    { url: `${baseUrl}/api/available`, method: 'POST', body: { username } },
+                    { url: `${baseUrl}/api/check?username=${username}`, method: 'GET' },
+                    { url: `${baseUrl}/api/username/${username}`, method: 'GET' },
+                    // Fallback to custom endpoint from settings
+                    { url: config.apiEndpoint, method: 'POST', body: { username } },
+                    { url: `${config.apiEndpoint}?username=${username}`, method: 'GET' },
+                ];
+
+                let response = null;
+                let data = null;
+                let successfulEndpoint = null;
+
+                for (const endpoint of endpoints) {
+                    try {
+                        const options = {
+                            method: endpoint.method,
+                            headers: { 
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            mode: 'cors'
+                        };
+                        
+                        if (endpoint.body) {
+                            options.body = JSON.stringify(endpoint.body);
+                        }
+
+                        response = await fetch(endpoint.url, options);
+                        
+                        if (response.ok) {
+                            const text = await response.text();
+                            try {
+                                data = JSON.parse(text);
+                                successfulEndpoint = endpoint.url;
+                                console.log('Success with endpoint:', successfulEndpoint);
+                                break;
+                            } catch (e) {
+                                // Not JSON, try next endpoint
+                                continue;
+                            }
+                        }
+                    } catch (e) {
+                        // Network error or CORS, try next
+                        continue;
+                    }
+                }
+
+                if (!data) {
+                    // If all API attempts fail, show helpful error
+                    showResult('⚠ Cannot reach server. Tap settings to configure API endpoint.', 'error');
+                    return;
+                }
+
+                // Parse response - try multiple possible response formats
+                const isAvailable = 
+                    data.available === true || 
+                    data.status === 'available' || 
+                    data.isAvailable === true ||
+                    data.exists === false ||
+                    data.taken === false ||
+                    (!data.taken && !data.exists && !data.inUse);
+                
+                if (isAvailable) {
+                    showResult(`✓ "${username}" is available!`, 'available');
+                    document.getElementById('claimBtn').classList.add('show');
+                    
+                    // Haptic feedback on iOS
+                    if (navigator.vibrate) {
+                        navigator.vibrate(50);
+                    }
+                } else {
+                    showResult(`✗ "${username}" is taken`, 'taken');
+                    
+                    // Different haptic for taken
+                    if (navigator.vibrate) {
+                        navigator.vibrate([30, 50, 30]);
+                    }
+                }
+
+                addToHistory(username, isAvailable);
+                
+            } catch (error) {
+                console.error('Check error:', error);
+                showResult('⚠ Connection error. Check your internet or settings.', 'error');
+            } finally {
+                checkBtn.classList.remove('loading');
+            }
+        }
+
+        function showResult(message, type) {
+            const result = document.getElementById('result');
+            result.textContent = message;
+            result.className = `result ${type}`;
+            setTimeout(() => result.classList.add('show'), 10);
+        }
+
+        function claimUsername() {
+            const username = document.getElementById('usernameInput').value.trim();
+            window.location.href = `${config.claimUrl}?username=${username}`;
+        }
+
+        function addToHistory(username, isAvailable) {
+            const item = {
+                username,
+                isAvailable,
+                timestamp: Date.now()
+            };
+            
+            history = history.filter(h => h.username !== username);
+            history.unshift(item);
+            history = history.slice(0, 10);
+            
+            localStorage.setItem('usernameHistory', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (history.length === 0) {
+                document.getElementById('historySection').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('historySection').style.display = 'block';
+            const list = document.getElementById('historyList');
+            list.innerHTML = history.map(item => `
+                <div class="history-item" onclick="checkHistoryItem('${item.username}')">
+                    <span class="username">${item.username}</span>
+                    <span class="status ${item.isAvailable ? 'available' : 'taken'}">
+                        ${item.isAvailable ? 'Available' : 'Taken'}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        function checkHistoryItem(username) {
+            document.getElementById('usernameInput').value = username;
+            checkUsername();
+        }
+
+        function openSettings() {
+            document.getElementById('settingsModal').classList.add('show');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('show');
+        }
+
+        function saveSettings() {
+            config.apiEndpoint = document.getElementById('apiEndpoint').value;
+            config.claimUrl = document.getElementById('claimUrl').value;
+            
+            localStorage.setItem('apiEndpoint', config.apiEndpoint);
+            localStorage.setItem('claimUrl', config.claimUrl);
+            
+            closeSettings();
+            
+            // Show confirmation
+            const btn = document.querySelector('.save-btn');
+            const originalText = btn.textContent;
+            btn.textContent = '✓ Saved!';
+            setTimeout(() => {
+                btn.textContent = originalText;
+            }, 2000);
+        }
+
+        // Prevent zoom on input focus (iOS)
+        document.addEventListener('touchstart', () => {}, { passive: true });
+
+        // Register service worker for PWA
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+
+        // Install prompt
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            showInstallPrompt();
+        });
+
+        function showInstallPrompt() {
+            const prompt = document.createElement('div');
+            prompt.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                left: 20px;
+                right: 20px;
+                background: white;
+                padding: 16px;
+                border-radius: 16px;
+                box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                z-index: 10000;
+                animation: slideUp 0.3s;
+            `;
+            prompt.innerHTML = `
+                <div>
+                    <div style="font-weight: 700; margin-bottom: 4px;">Install Nexus Checker</div>
+                    <div style="font-size: 14px; color: #666;">Add to home screen for quick access</div>
+                </div>
+                <button onclick="installApp()" style="
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    color: white;
+                    border: none;
+                    padding: 10px 20px;
+                    border-radius: 12px;
+                    font-weight: 600;
+                    cursor: pointer;
+                ">Install</button>
+            `;
+            document.body.appendChild(prompt);
+            
+            setTimeout(() => {
+                prompt.style.display = 'none';
+            }, 10000);
+        }
+
+        async function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                await deferredPrompt.userChoice;
+                deferredPrompt = null;
+            }
+        }
+    </script>
+</body>
+</html>
